@@ -1,0 +1,343 @@
+{
+    "version": "1.0",
+    "model": {
+        "processes": [
+            {
+                "name": "PlaceRobot",
+                "init": "Battery",
+                "elements": [
+                    {
+                        "name": "Battery",
+                        "duration": 3,
+                        "repetition_count": 2,
+                        "commands": [
+                            {
+                                "guard": "bLevel>0",
+                                "prob_update": "(bLevel'=bLevel-1)"
+                            },
+                            {
+                                "guard": "bLevel=0",
+                                "prob_update": ""
+                            }
+                        ]
+                    },
+                    {
+                        "name": "Assemble",
+                        "duration": 2,
+                        "repetition_count": 1,
+                        "commands": [
+                            {
+                                "guard": "actuatorTemp>=20 & actuatorTemp<85",
+                                "prob_update": "(actuatorTemp'=actuatorTemp+2)"
+                            },
+                            {
+                                "guard": "actuatorTemp>90",
+                                "prob_update": ""
+                            }
+                        ]
+                    },
+                    {
+                        "name": "Place",
+                        "duration": 1,
+                        "repetition_count": 1,
+                        "commands": [
+                            {
+                                "guard": "gripperStatus=OK",
+                                "prob_update": "0.99:(gripperStatus'=OK) + 0.01:(gripperStatus'=FAIL)"
+                            },
+                            {
+                                "guard": "gripperStatus=FAIL",
+                                "prob_update": ""
+                            }
+                        ]
+                    }
+                ],
+                "variables": [
+                    {
+                        "name": "actuatorTemp",
+                        "init": "pow(30,1)",
+                        "upper": "pow(90,1)",
+                        "lower": 20
+                    },
+                    {
+                        "name": "bLevel",
+                        "init": 90,
+                        "upper": 100,
+                        "lower": 0
+                    },
+                    {
+                        "name": "gripperStatus",
+                        "init": "OK",
+                        "value_options": [
+                            "OK",
+                            "FAIL"
+                        ]
+                    }
+                ],
+                "cf_transitions": [
+                    {
+                        "source": "Battery",
+                        "outgoing": [
+                            {
+                                "guard": "",
+                                "prob_targets": [
+                                    {
+                                        "target": "Assemble",
+                                        "prob": 1.0
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "source": "Assemble",
+                        "outgoing": [
+                            {
+                                "guard": "",
+                                "prob_targets": [
+                                    {
+                                        "target": "Place",
+                                        "prob": 1.0
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "source": "Place",
+                        "outgoing": [
+                            {
+                                "guard": "",
+                                "prob_targets": [
+                                    {
+                                        "target": "Battery",
+                                        "prob": 1.0
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            },
+            {
+                "name": "PickRobot",
+                "init": "Generator",
+                "elements": [
+                    {
+                        "name": "Generator",
+                        "duration": 3,
+                        "repetition_count": 1,
+                        "commands": [
+                            {
+                                "guard": "voltageValue>5 & voltageValue<26",
+                                "prob_update": "0.99: true + 0.01: (voltageValue'=27)"
+                            },
+                            {
+                                "guard": "voltageValue>=26",
+                                "prob_update": "0.5: true + 0.5: (voltageValue'=25)"
+                            }
+                        ]
+                    },
+                    {
+                        "name": "Pick",
+                        "duration": 2,
+                        "repetition_count": 3,
+                        "commands": [
+                            {
+                                "guard": "sensorStatus=OK",
+                                "prob_update": "0.99:(sensorStatus'=OK) + 0.01:(sensorStatus'=FAIL)"
+                            },
+                            {
+                                "guard": "sensorStatus=FAIL",
+                                "prob_update": ""
+                            }
+                        ]
+                    },
+                    {
+                        "name": "Stall",
+                        "duration": 1,
+                        "repetition_count": 2,
+                        "commands": [
+                            {
+                                "guard": "",
+                                "prob_update": ""
+                            }
+                        ]
+                    },
+                    {
+                        "name": "Pack",
+                        "duration": 1,
+                        "repetition_count": 2,
+                        "commands": [
+                            {
+                                "guard": "pressureValue>1 & pressureValue < mod(pressureValue+12, max(4,10))",
+                                "prob_update": "pow(pressureValue, 2)/100: true + 1-pow(pressureValue, 2)/100: (pressureValue'=7)"
+                            },
+                            {
+                                "guard": "pressureValue>=5",
+                                "prob_update": "0.5: true + 0.5: (pressureValue'=pow(2,2))"
+                            }
+                        ]
+                    }
+                ],
+                "variables": [
+                    {
+                        "name": "voltageValue",
+                        "init": 20,
+                        "upper": 30,
+                        "lower": 5
+                    },
+                    {
+                        "name": "pressureValue",
+                        "init": 3,
+                        "upper": 10,
+                        "lower": 1
+                    },
+                    {
+                        "name": "sensorStatus",
+                        "init": "OK",
+                        "value_options": [
+                            "OK",
+                            "FAIL"
+                        ]
+                    }
+                ],
+                "cf_transitions": [
+                    {
+                        "source": "Generator",
+                        "outgoing": [
+                            {
+                                "guard": "",
+                                "prob_targets": [
+                                    {
+                                        "target": "Pick",
+                                        "prob": 1.0
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "source": "Pick",
+                        "outgoing": [
+                            {
+                                "guard": "phoneCount<1",
+                                "prob_targets": [
+                                    {
+                                        "target": "Stall",
+                                        "prob": 1.0
+                                    }
+                                ]
+                            },
+                            {
+                                "guard": "phoneCount>=1",
+                                "prob_targets": [
+                                    {
+                                        "target": "Pack",
+                                        "prob": 1.0
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "source": "Stall",
+                        "outgoing": [
+                            {
+                                "guard": "",
+                                "prob_targets": [
+                                    {
+                                        "target": "Pick",
+                                        "prob": 1.0
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "source": "Pack",
+                        "outgoing": [
+                            {
+                                "guard": "",
+                                "prob_targets": [
+                                    {
+                                        "target": "Generator",
+                                        "prob": 1.0
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            }
+        ],
+        "shared_modules": [
+            {
+                "variables": [
+                    {
+                        "name": "phoneCount",
+                        "init": 0,
+                        "upper": 10000,
+                        "lower": 0
+                    }
+                ],
+                "commands": [
+                    {
+                        "cf_equality": [
+                            "Place",
+                            "Pick"
+                        ],
+                        "cf_inequality": [],
+                        "guard": "",
+                        "prob_update": ""
+                    },
+                    {
+                        "cf_equality": [
+                            "Place"
+                        ],
+                        "cf_inequality": [
+                            "Pick"
+                        ],
+                        "guard": "phoneCount<9999",
+                        "prob_update": "(phoneCount'=phoneCount+1)"
+                    },
+                    {
+                        "cf_equality": [
+                            "Pick"
+                        ],
+                        "cf_inequality": [
+                            "Place"
+                        ],
+                        "guard": "phoneCount>=1",
+                        "prob_update": "(phoneCount'=phoneCount-1)"
+                    },
+                    {
+                        "cf_equality": [
+                            "Pick"
+                        ],
+                        "cf_inequality": [
+                            "Place"
+                        ],
+                        "guard": "phoneCount<1",
+                        "prob_update": ""
+                    },
+                    {
+                        "cf_equality": [],
+                        "cf_inequality": [
+                            "Place",
+                            "Pick"
+                        ],
+                        "guard": "",
+                        "prob_update": ""
+                    }
+                ]
+            }
+        ],
+        "failure_formulas": [
+            {
+                "name": "Failure",
+                "formula": "bLevel=87"
+            }
+        ]
+    }
+}
